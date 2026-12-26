@@ -1,49 +1,193 @@
+
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8">
-    <title>{{option_a}} vs {{option_b}}!</title>
-    <base href="/index.html">
-    <meta name = "viewport" content = "width=device-width, initial-scale = 1.0">
-    <meta name="keywords" content="docker-compose, docker, stack">
-    <meta name="author" content="Tutum dev team">
-    <link rel='stylesheet' href="{{ url_for('static',filename='stylesheets/style.css') }}" />
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.4.0/css/font-awesome.min.css">
-  </head>
-  <body>
-    <div id="content-container">
-      <div id="content-container-center">
-        <h3>{{option_a}} vs {{option_b}}!</h3>
-        <form id="choice" name='form' method="POST" action="/">
-          <button id="a" type="submit" name="vote" class="a" value="a">{{option_a}}</button>
-          <button id="b" type="submit" name="vote" class="b" value="b">{{option_b}}</button>
-        </form>
-        <div id="tip">
-          (Tip: you can change your vote)
-        </div>
-        <div id="hostname">
-          Processed by container ID {{hostname}}
-        </div>
-      </div>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>VoteNow - Online Voting System</title>
+
+    <!-- CSS File -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="logo">Vote<span>Now.</span></div>
+
+        <nav>
+            <a href="#home">Home</a>
+            <a href="#candidates">Candidates</a>
+            <a href="#results">Results</a>
+        </nav>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <h1>Your Vote, Your Power!</h1>
+        <p>Make your voice count. Choose your leader and vote today.</p>
+    </section>
+
+    <!-- Candidates Section -->
+    <div class="container" id="candidates">
+
+        <h2 class="section-title">Our Candidates</h2>
+
+        <p class="subtitle">
+            Select your favourite candidate and cast your vote.
+        </p>
+
+        <div class="candidates" id="candidateList"></div>
+
+        <p class="message" id="message"></p>
+
+        <!-- Results Section -->
+        <section class="results" id="results">
+
+            <h2 class="section-title">Live Voting Results</h2>
+
+            <p class="subtitle">Current voting statistics</p>
+
+            <div id="resultList"></div>
+
+        </section>
+
     </div>
-    <script src="http://code.jquery.com/jquery-latest.min.js" type="text/javascript"></script>
-    <script src="//cdnjs.cloudflare.com/ajax/libs/jquery-cookie/1.4.1/jquery.cookie.js"></script>
 
-    {% if vote %}
+    <!-- Footer -->
+    <footer>
+        <p>© 2026 VoteNow. All Rights Reserved.</p>
+        <p>Designed for a better democratic future.</p>
+    </footer>
+
+    <!-- JavaScript -->
     <script>
-      var vote = "{{vote}}";
 
-      if(vote == "a"){
-        $(".a").prop('disabled', true);
-        $(".a").html('{{option_a}} <i class="fa fa-check-circle"></i>');
-        $(".b").css('opacity','0.5');
-      }
-      if(vote == "b"){
-        $(".b").prop('disabled', true);
-        $(".b").html('{{option_b}} <i class="fa fa-check-circle"></i>');
-        $(".a").css('opacity','0.5');
-      }
+        const candidates = [
+            {
+                id: 1,
+                name: "Candidate One",
+                party: "Independent",
+                image: "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=500"
+            },
+            {
+                id: 2,
+                name: "Candidate Two",
+                party: "People's Party",
+                image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500"
+            },
+            {
+                id: 3,
+                name: "Candidate Three",
+                party: "National Party",
+                image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=500"
+            }
+        ];
+
+        let votes = JSON.parse(localStorage.getItem("votes")) ||
+            {1: 0, 2: 0, 3: 0};
+
+        let hasVoted = localStorage.getItem("hasVoted") === "true";
+
+        // Display Candidates
+        function displayCandidates() {
+
+            const list = document.getElementById("candidateList");
+
+            list.innerHTML = candidates.map(candidate => `
+                <div class="card">
+
+                    <img src="${candidate.image}" alt="${candidate.name}">
+
+                    <h3>${candidate.name}</h3>
+
+                    <p>${candidate.party}</p>
+
+                    <button class="vote-btn"
+                        onclick="castVote(${candidate.id})"
+                        ${hasVoted ? "disabled" : ""}>
+
+                        ${hasVoted ? "Vote Submitted" : "Vote Now"}
+
+                    </button>
+
+                </div>
+            `).join("");
+        }
+
+        // Cast Vote
+        function castVote(id) {
+
+            if (hasVoted) {
+                alert("You have already voted!");
+                return;
+            }
+
+            const candidate = candidates.find(c => c.id === id);
+
+            const confirmVote = confirm(
+                "Are you sure you want to vote for " + candidate.name + "?"
+            );
+
+            if (!confirmVote) return;
+
+            votes[id]++;
+
+            localStorage.setItem("votes", JSON.stringify(votes));
+            localStorage.setItem("hasVoted", "true");
+
+            hasVoted = true;
+
+            document.getElementById("message").innerText =
+                "Thank you! Your vote has been submitted successfully.";
+
+            displayCandidates();
+            displayResults();
+        }
+
+        // Display Voting Results
+        function displayResults() {
+
+            const total = Object.values(votes).reduce(
+                (sum, value) => sum + value, 0
+            );
+
+            document.getElementById("resultList").innerHTML =
+                candidates.map(candidate => {
+
+                    const count = votes[candidate.id] || 0;
+
+                    const percentage = total > 0
+                        ? (count / total * 100).toFixed(1)
+                        : 0;
+
+                    return `
+                        <div class="result-item">
+
+                            <div class="result-info">
+                                <span>${candidate.name}</span>
+                                <span>${count} Votes (${percentage}%)</span>
+                            </div>
+
+                            <div class="progress">
+                                <div class="progress-bar"
+                                    style="width:${percentage}%">
+                                </div>
+                            </div>
+
+                        </div>
+                    `;
+
+                }).join("");
+        }
+
+        // Initialize Website
+        displayCandidates();
+        displayResults();
+
     </script>
-    {% endif %}
-  </body>
+
+</body>
 </html>
